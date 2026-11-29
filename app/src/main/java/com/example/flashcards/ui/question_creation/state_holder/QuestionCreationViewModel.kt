@@ -1,0 +1,174 @@
+package com.example.flashcards.ui.question_creation.state_holder
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.flashcards.domain.models.Difficulty
+import com.example.flashcards.domain.models.Subject
+import com.example.flashcards.domain.use_cases.AddQuestionUseCase
+import com.example.flashcards.domain.use_cases.AddSubjectUseCase
+import com.example.flashcards.domain.use_cases.ObserveQuestionsUseCase
+import com.example.flashcards.domain.use_cases.ObserveSubjectsUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * Coordinates subject selection, question list observation, and question creation form state.
+ */
+@HiltViewModel
+class QuestionCreationViewModel @Inject constructor(
+    private val observeSubjectsUseCase: ObserveSubjectsUseCase,
+    private val observeQuestionsUseCase: ObserveQuestionsUseCase,
+    private val addSubjectUseCase: AddSubjectUseCase,
+    private val addQuestionUseCase: AddQuestionUseCase
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(QuestionCreationState())
+    val uiState: StateFlow<QuestionCreationState> = _uiState.asStateFlow()
+
+    private val _effects = Channel<QuestionCreationEffect>(Channel.BUFFERED)
+    val effects: Flow<QuestionCreationEffect> = _effects.receiveAsFlow()
+
+    private var questionsJob: Job? = null
+
+    init {
+        observeSubjects()
+    }
+
+    /**
+     * Dispatches a UI [event] to update state or trigger an action.
+     */
+    fun onEvent(event: QuestionCreationEvent) {
+        when (event) {
+            is QuestionCreationEvent.SelectSubject -> selectSubject(event.subject)
+            is QuestionCreationEvent.UpdateFormField -> updateFormField(event.field, event.value)
+            is QuestionCreationEvent.UpdateDifficulty -> {
+                _uiState.update { it.copy(difficulty = event.difficulty) }
+            }
+            QuestionCreationEvent.AddSubject -> addSubject()
+            QuestionCreationEvent.SaveQuestion -> saveQuestion()
+        }
+    }
+
+    private fun observeSubjects() {
+        viewModelScope.launch {
+            observeSubjectsUseCase().collect { subjects ->
+                _uiState.update { it.copy(subjects = subjects) }
+            }
+        }
+    }
+
+    private fun selectSubject(subject: Subject) {
+        if (_uiState.value.selectedSubject?.id == subject.id) {
+            _uiState.update { it.copy(selectedSubject = subject, subjectError = null) }
+            return
+        }
+
+        // Cancel the previous subject stream and clear stale questions before observing the new one.
+        questionsJob?.cancel()
+        _uiState.update {
+            it.copy(
+                selectedSubject = subject,
+                questions = emptyList(),
+                subjectError = null
+            )
+        }
+
+        questionsJob = viewModelScope.launch {
+            observeQuestionsUseCase(subject.id).collect { questions ->
+                _uiState.update { state ->
+                    if (state.selectedSubject?.id == subject.id) {
+                        state.copy(questions = questions)
+                    } else {
+                        state
+                    }
+                }
+            }
+        }
+    }
+
+    private fun updateFormField(field: QuestionFormField, value: String) {
+        _uiState.update { state ->
+            when (field) {
+                QuestionFormField.NEW_SUBJECT_NAME ->
+                    state.copy(newSubjectName = value, newSubjectError = null)
+                QuestionFormField.QUESTION_TEXT ->
+                    state.copy(questionText = value, questionTextError = null)
+                QuestionFormField.EXPECTED_ANSWER ->
+                    state.copy(expectedAnswer = value, expectedAnswerError = null)
+            }
+        }
+    }
+
+    private fun addSubject() {
+        val currentState = _uiState.value
+        if (currentState.isSubmitting) return
+
+        _uiState.update { it.copy(newSubjectError = null) }
+        submitAction(errorFallback = "Failed to add subject") {
+            val created = addSubjectUseCase(currentState.newSubjectName)
+            _uiState.update { it.copy(newSubjectName = "", newSubjectError = null) }
+            _effects.send(QuestionCreationEffect.SubjectAdded(created.name))
+        }
+    }
+
+    private fun saveQuestion() {
+        val currentState = _uiState.value
+        if (currentState.isSubmitting) return
+
+        val selectedSubject = currentState.selectedSubject
+        if (selectedSubject == null) {
+            _uiState.update { it.copy(subjectError = "Please select a subject") }
+            return
+        }
+
+        _uiState.update { it.copy(subjectError = null) }
+        submitAction(errorFallback = "Failed to save question") {
+            addQuestionUseCase(
+                subjectId = selectedSubject.id,
+                text = currentState.questionText,
+                expectedAnswer = currentState.expectedAnswer,
+                difficulty = currentState.difficulty
+            )
+            _uiState.update {
+                it.copy(
+                    questionText = "",
+                    expectedAnswer = "",
+                    difficulty = Difficulty.EASY,
+                    questionTextError = null,
+                    expectedAnswerError = null
+                )
+            }
+            _effects.send(QuestionCreationEffect.QuestionSaved)
+        }
+    }
+
+    private fun submitAction(
+        errorFallback: String,
+        action: suspend () -> Unit
+    ) {
+        // Set isSubmitting synchronously before launching so rapid repeat clicks are ignored.
+        _uiState.update { it.copy(isSubmitting = true) }
+
+        viewModelScope.launch {
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _effects.send(QuestionCreationEffect.Error(e.message ?: errorFallback))
+            } finally {
+                _uiState.update { it.copy(isSubmitting = false) }
+            }
+        }
+    }
+}
