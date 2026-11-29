@@ -3,6 +3,8 @@ package com.example.flashcards.di
 import com.example.flashcards.common.Constants
 import com.example.flashcards.data.repositories.CoinRepository
 import com.example.flashcards.data.repositories.CoinRepositoryImpl
+import com.example.flashcards.data.repositories.FlashcardRepository
+import com.example.flashcards.data.repositories.FlashcardRepositoryImpl
 import com.example.flashcards.data.data_sources.remote.CoinPaprikaApi
 import dagger.Module
 import dagger.Provides
@@ -30,5 +32,11 @@ object AppModule {
     @Singleton
     fun provideCoinRepository(api:CoinPaprikaApi):CoinRepository {
         return CoinRepositoryImpl(api)
+    }
+
+    @Provides
+    @Singleton
+    fun provideFlashcardRepository(): FlashcardRepository {
+        return FlashcardRepositoryImpl()
     }
 }
