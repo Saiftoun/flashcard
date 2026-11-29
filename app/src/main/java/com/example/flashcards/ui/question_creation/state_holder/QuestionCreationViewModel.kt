@@ -2,12 +2,13 @@ package com.example.flashcards.ui.question_creation.state_holder
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.flashcards.domain.models.Difficulty
 import com.example.flashcards.domain.models.Subject
 import com.example.flashcards.domain.use_cases.AddQuestionUseCase
 import com.example.flashcards.domain.use_cases.AddSubjectUseCase
 import com.example.flashcards.domain.use_cases.ObserveQuestionsUseCase
 import com.example.flashcards.domain.use_cases.ObserveSubjectsUseCase
+import com.example.flashcards.domain.validation.FlashcardValidator
+import com.example.flashcards.domain.validation.ValidationError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -52,7 +53,7 @@ class QuestionCreationViewModel @Inject constructor(
             is QuestionCreationEvent.SelectSubject -> selectSubject(event.subject)
             is QuestionCreationEvent.UpdateFormField -> updateFormField(event.field, event.value)
             is QuestionCreationEvent.UpdateDifficulty -> {
-                _uiState.update { it.copy(difficulty = event.difficulty) }
+                _uiState.update { it.copy(difficulty = event.difficulty, difficultyError = null) }
             }
             QuestionCreationEvent.AddSubject -> addSubject()
             QuestionCreationEvent.SaveQuestion -> saveQuestion()
@@ -113,9 +114,18 @@ class QuestionCreationViewModel @Inject constructor(
         val currentState = _uiState.value
         if (currentState.isSubmitting) return
 
+        val validation = FlashcardValidator.validateSubject(
+            name = currentState.newSubjectName,
+            existingSubjects = currentState.subjects
+        )
+        if (!validation.isValid) {
+            _uiState.update { it.copy(newSubjectError = validation.errors.firstOrNull()) }
+            return
+        }
+
         _uiState.update { it.copy(newSubjectError = null) }
         submitAction(errorFallback = "Failed to add subject") {
-            val created = addSubjectUseCase(currentState.newSubjectName)
+            val created = addSubjectUseCase(validation.trimmedName)
             _uiState.update { it.copy(newSubjectName = "", newSubjectError = null) }
             _effects.send(QuestionCreationEffect.SubjectAdded(created.name))
         }
@@ -125,27 +135,50 @@ class QuestionCreationViewModel @Inject constructor(
         val currentState = _uiState.value
         if (currentState.isSubmitting) return
 
-        val selectedSubject = currentState.selectedSubject
-        if (selectedSubject == null) {
-            _uiState.update { it.copy(subjectError = "Please select a subject") }
+        val validation = FlashcardValidator.validateQuestion(
+            selectedSubject = currentState.selectedSubject,
+            text = currentState.questionText,
+            expectedAnswer = currentState.expectedAnswer,
+            difficulty = currentState.difficulty
+        )
+        if (!validation.isValid) {
+            _uiState.update {
+                it.copy(
+                    subjectError = ValidationError.SUBJECT_REQUIRED.takeIf { err -> err in validation.errors },
+                    questionTextError = ValidationError.QUESTION_TEXT_BLANK.takeIf { err -> err in validation.errors },
+                    expectedAnswerError = ValidationError.EXPECTED_ANSWER_BLANK.takeIf { err -> err in validation.errors },
+                    difficultyError = ValidationError.DIFFICULTY_REQUIRED.takeIf { err -> err in validation.errors }
+                )
+            }
             return
         }
 
-        _uiState.update { it.copy(subjectError = null) }
+        val selectedSubject = currentState.selectedSubject ?: return
+        val difficulty = currentState.difficulty ?: return
+
+        _uiState.update {
+            it.copy(
+                subjectError = null,
+                questionTextError = null,
+                expectedAnswerError = null,
+                difficultyError = null
+            )
+        }
         submitAction(errorFallback = "Failed to save question") {
             addQuestionUseCase(
                 subjectId = selectedSubject.id,
-                text = currentState.questionText,
-                expectedAnswer = currentState.expectedAnswer,
-                difficulty = currentState.difficulty
+                text = validation.trimmedText,
+                expectedAnswer = validation.trimmedExpectedAnswer,
+                difficulty = difficulty
             )
             _uiState.update {
                 it.copy(
                     questionText = "",
                     expectedAnswer = "",
-                    difficulty = Difficulty.EASY,
+                    difficulty = null,
                     questionTextError = null,
-                    expectedAnswerError = null
+                    expectedAnswerError = null,
+                    difficultyError = null
                 )
             }
             _effects.send(QuestionCreationEffect.QuestionSaved)

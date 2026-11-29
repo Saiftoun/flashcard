@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Flashcards</string>
+    <string name="error_subject_name_blank">Subject name cannot be blank.</string>
+    <string name="error_subject_name_duplicate">Subject name already exists.</string>
+    <string name="error_subject_required">Please select a subject.</string>
+    <string name="error_question_text_blank">Question text cannot be blank.</string>
+    <string name="error_expected_answer_blank">Expected answer cannot be blank.</string>
+    <string name="error_difficulty_required">Please select a difficulty.</string>
 </resources>
