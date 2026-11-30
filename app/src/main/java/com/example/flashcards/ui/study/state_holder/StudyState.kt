@@ -4,12 +4,13 @@ import com.example.flashcards.domain.models.Question
 
 /**
  * UI state for one flashcard study session: the ordered cards, which card is
- * showing, whether its answer is revealed, and the running score.
+ * showing, whether its answer is revealed and already marked, and the running score.
  */
 data class StudyState(
     val questions: List<Question> = emptyList(),
     val currentIndex: Int = 0,
     val isAnswerRevealed: Boolean = false,
+    val isCurrentAnswered: Boolean = false,
     val correctCount: Int = 0,
     val wrongCount: Int = 0,
     val isFinished: Boolean = false,
