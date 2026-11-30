@@ -56,6 +56,7 @@ import com.example.flashcards.ui.question_creation.state_holder.QuestionFormFiel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuestionCreationScreen(
+    onStudySubject: (Long) -> Unit,
     viewModel: QuestionCreationViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()          // L62
@@ -102,6 +103,16 @@ fun QuestionCreationScreen(
                     },
                     onAddSubject = { viewModel.onEvent(QuestionCreationEvent.AddSubject) } // L52
                 )
+            }
+
+            item {
+                Button(
+                    onClick = { uiState.selectedSubject?.let { onStudySubject(it.id) } },
+                    enabled = uiState.selectedSubject != null,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Study Selected Subject")
+                }
             }
 
             item {
