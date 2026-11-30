@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.flashcards.domain.models.Subject
 import com.example.flashcards.domain.use_cases.AddQuestionUseCase
 import com.example.flashcards.domain.use_cases.AddSubjectUseCase
+import com.example.flashcards.domain.use_cases.GenerateQuestionsUseCase
 import com.example.flashcards.domain.use_cases.ObserveQuestionsUseCase
 import com.example.flashcards.domain.use_cases.ObserveSubjectsUseCase
 import com.example.flashcards.domain.validation.FlashcardValidator
@@ -30,7 +31,8 @@ class QuestionCreationViewModel @Inject constructor(
     private val observeSubjectsUseCase: ObserveSubjectsUseCase,
     private val observeQuestionsUseCase: ObserveQuestionsUseCase,
     private val addSubjectUseCase: AddSubjectUseCase,
-    private val addQuestionUseCase: AddQuestionUseCase
+    private val addQuestionUseCase: AddQuestionUseCase,
+    private val generateQuestionsUseCase: GenerateQuestionsUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(QuestionCreationState())
@@ -57,6 +59,7 @@ class QuestionCreationViewModel @Inject constructor(
             }
             QuestionCreationEvent.AddSubject -> addSubject()
             QuestionCreationEvent.SaveQuestion -> saveQuestion()
+            QuestionCreationEvent.GenerateQuestions -> generateQuestions()
         }
     }
 
@@ -182,6 +185,41 @@ class QuestionCreationViewModel @Inject constructor(
                 )
             }
             _effects.send(QuestionCreationEffect.QuestionSaved)
+        }
+    }
+
+    private fun generateQuestions() {
+        val currentState = _uiState.value
+        if (currentState.isGenerating) return
+        val selectedSubject = currentState.selectedSubject ?: return
+
+        // Set isGenerating synchronously, like isSubmitting, so repeat clicks are ignored.
+        _uiState.update { it.copy(isGenerating = true) }
+
+        viewModelScope.launch {
+            try {
+                val result = generateQuestionsUseCase(
+                    subjectId = selectedSubject.id,
+                    subjectName = selectedSubject.name
+                )
+                // The new questions arrive through the Room flow observing this subject.
+                _effects.send(
+                    QuestionCreationEffect.QuestionsGenerated(
+                        saved = result.saved,
+                        skipped = result.skipped
+                    )
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _effects.send(
+                    QuestionCreationEffect.Error(
+                        e.message ?: "Failed to generate questions"
+                    )
+                )
+            } finally {
+                _uiState.update { it.copy(isGenerating = false) }
+            }
         }
     }
 

@@ -6,11 +6,15 @@ import com.example.flashcards.common.Constants
 import com.example.flashcards.data.data_sources.local.FlashcardDatabase
 import com.example.flashcards.data.data_sources.local.dao.QuestionDao
 import com.example.flashcards.data.data_sources.local.dao.SubjectDao
+import com.example.flashcards.data.repositories.AiFlashcardRepository
+import com.example.flashcards.data.repositories.AiFlashcardRepositoryImpl
 import com.example.flashcards.data.repositories.CoinRepository
 import com.example.flashcards.data.repositories.CoinRepositoryImpl
 import com.example.flashcards.data.repositories.FlashcardRepository
 import com.example.flashcards.data.repositories.FlashcardRepositoryImpl
 import com.example.flashcards.data.data_sources.remote.CoinPaprikaApi
+import com.example.flashcards.data.data_sources.remote.ai.FirebaseAiFlashcardDataSource
+import com.example.flashcards.data.data_sources.remote.ai.FlashcardAiDataSource
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -69,5 +73,19 @@ object AppModule {
         questionDao: QuestionDao
     ): FlashcardRepository {
         return FlashcardRepositoryImpl(subjectDao, questionDao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideFlashcardAiDataSource(): FlashcardAiDataSource {
+        return FirebaseAiFlashcardDataSource()
+    }
+
+    @Provides
+    @Singleton
+    fun provideAiFlashcardRepository(
+        dataSource: FlashcardAiDataSource
+    ): AiFlashcardRepository {
+        return AiFlashcardRepositoryImpl(dataSource)
     }
 }

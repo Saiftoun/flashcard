@@ -21,5 +21,6 @@ data class QuestionCreationState(
     val questionTextError: ValidationError? = null,
     val expectedAnswerError: ValidationError? = null,
     val difficultyError: ValidationError? = null,
-    val isSubmitting: Boolean = false
+    val isSubmitting: Boolean = false,
+    val isGenerating: Boolean = false
 )

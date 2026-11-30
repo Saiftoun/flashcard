@@ -6,5 +6,6 @@ package com.example.flashcards.ui.question_creation.state_holder
 sealed interface QuestionCreationEffect {
     data object QuestionSaved : QuestionCreationEffect
     data class SubjectAdded(val name: String) : QuestionCreationEffect
+    data class QuestionsGenerated(val saved: Int, val skipped: Int) : QuestionCreationEffect
     data class Error(val message: String) : QuestionCreationEffect
 }

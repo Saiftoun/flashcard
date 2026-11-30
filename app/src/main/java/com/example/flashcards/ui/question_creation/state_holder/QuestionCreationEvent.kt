@@ -21,4 +21,5 @@ sealed interface QuestionCreationEvent {
     data class UpdateDifficulty(val difficulty: Difficulty) : QuestionCreationEvent
     data object AddSubject : QuestionCreationEvent
     data object SaveQuestion : QuestionCreationEvent
+    data object GenerateQuestions : QuestionCreationEvent
 }

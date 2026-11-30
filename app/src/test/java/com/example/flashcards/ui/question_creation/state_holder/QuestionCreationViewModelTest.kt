@@ -2,13 +2,16 @@ package com.example.flashcards.ui.question_creation.state_holder
 
 import com.example.flashcards.data.data_sources.local.InMemoryQuestionDao
 import com.example.flashcards.data.data_sources.local.InMemorySubjectDao
+import com.example.flashcards.data.repositories.AiFlashcardRepository
 import com.example.flashcards.data.repositories.FlashcardRepository
 import com.example.flashcards.data.repositories.FlashcardRepositoryImpl
+import com.example.flashcards.domain.models.AiQuestionDraft
 import com.example.flashcards.domain.models.Difficulty
 import com.example.flashcards.domain.models.Question
 import com.example.flashcards.domain.models.Subject
 import com.example.flashcards.domain.use_cases.AddQuestionUseCase
 import com.example.flashcards.domain.use_cases.AddSubjectUseCase
+import com.example.flashcards.domain.use_cases.GenerateQuestionsUseCase
 import com.example.flashcards.domain.use_cases.ObserveQuestionsUseCase
 import com.example.flashcards.domain.use_cases.ObserveSubjectsUseCase
 import com.example.flashcards.domain.validation.ValidationError
@@ -290,12 +293,95 @@ class QuestionCreationViewModelTest {
     private fun createRepository(): FlashcardRepositoryImpl =
         FlashcardRepositoryImpl(InMemorySubjectDao(), InMemoryQuestionDao())
 
-    private fun createViewModel(repository: FlashcardRepository): QuestionCreationViewModel =
+    @Test
+    fun generateQuestions_savesAiDraftsToSelectedSubjectAndEmitsEffect() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val realRepo = createRepository()
+            val subject = realRepo.addSubject("Kotlin")
+            val aiRepo = FakeAiFlashcardRepository().apply {
+                drafts = listOf(
+                    AiQuestionDraft("What is val?", "A read-only variable", Difficulty.EASY),
+                    AiQuestionDraft("What is suspend?", "Marks a suspending function", Difficulty.HARD)
+                )
+            }
+            val viewModel = createViewModel(realRepo, aiRepo)
+            runCurrent()
+
+            viewModel.onEvent(QuestionCreationEvent.SelectSubject(subject))
+            runCurrent()
+            viewModel.onEvent(QuestionCreationEvent.GenerateQuestions)
+            assertTrue(viewModel.uiState.value.isGenerating)
+
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertFalse(state.isGenerating)
+            assertEquals(2, state.questions.size)
+            assertEquals(
+                listOf("What is val?", "What is suspend?"),
+                state.questions.map { it.text }
+            )
+            assertEquals(subject.id, state.questions.first().subjectId)
+            assertEquals(Difficulty.HARD, state.questions.last().difficulty)
+            assertEquals("Kotlin", aiRepo.requestedSubjectName)
+            assertEquals(GenerateQuestionsUseCase.DEFAULT_QUESTION_COUNT, aiRepo.requestedCount)
+            assertEquals(
+                QuestionCreationEffect.QuestionsGenerated(saved = 2, skipped = 0),
+                viewModel.effects.first()
+            )
+        }
+
+    @Test
+    fun generateQuestions_withoutSelectedSubject_doesNothing() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val realRepo = createRepository()
+            val aiRepo = FakeAiFlashcardRepository()
+            val viewModel = createViewModel(realRepo, aiRepo)
+            runCurrent()
+
+            viewModel.onEvent(QuestionCreationEvent.GenerateQuestions)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isGenerating)
+            assertEquals(emptyList<Question>(), viewModel.uiState.value.questions)
+            assertNull(aiRepo.requestedSubjectName)
+        }
+
+    @Test
+    fun generateQuestions_failure_emitsErrorAndStopsGenerating() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val realRepo = createRepository()
+            val subject = realRepo.addSubject("Physics")
+            val aiRepo = FakeAiFlashcardRepository().apply {
+                error = IllegalStateException("Firebase is not configured")
+            }
+            val viewModel = createViewModel(realRepo, aiRepo)
+            runCurrent()
+
+            viewModel.onEvent(QuestionCreationEvent.SelectSubject(subject))
+            runCurrent()
+            viewModel.onEvent(QuestionCreationEvent.GenerateQuestions)
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertFalse(state.isGenerating)
+            assertEquals(emptyList<Question>(), state.questions)
+            assertEquals(
+                QuestionCreationEffect.Error("Firebase is not configured"),
+                viewModel.effects.first()
+            )
+        }
+
+    private fun createViewModel(
+        repository: FlashcardRepository,
+        aiRepository: AiFlashcardRepository = FakeAiFlashcardRepository()
+    ): QuestionCreationViewModel =
         QuestionCreationViewModel(
             observeSubjectsUseCase = ObserveSubjectsUseCase(repository),
             observeQuestionsUseCase = ObserveQuestionsUseCase(repository),
             addSubjectUseCase = AddSubjectUseCase(repository),
-            addQuestionUseCase = AddQuestionUseCase(repository)
+            addQuestionUseCase = AddQuestionUseCase(repository),
+            generateQuestionsUseCase = GenerateQuestionsUseCase(aiRepository, repository)
         )
 
     private class FakeFlashcardRepository : FlashcardRepository {
@@ -335,6 +421,23 @@ class QuestionCreationViewModelTest {
                 expectedAnswer = expectedAnswer,
                 difficulty = difficulty
             )
+        }
+    }
+
+    private class FakeAiFlashcardRepository : AiFlashcardRepository {
+        var drafts: List<AiQuestionDraft> = emptyList()
+        var error: Throwable? = null
+        var requestedSubjectName: String? = null
+        var requestedCount: Int? = null
+
+        override suspend fun generateQuestions(
+            subjectName: String,
+            count: Int
+        ): List<AiQuestionDraft> {
+            requestedSubjectName = subjectName
+            requestedCount = count
+            error?.let { throw it }
+            return drafts
         }
     }
 
