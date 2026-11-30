@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Firebase project config (contains the project's client API key).
+# See docs/firebase-setup.md; app/google-services.json.example is the committed template.
+/app/google-services.json
