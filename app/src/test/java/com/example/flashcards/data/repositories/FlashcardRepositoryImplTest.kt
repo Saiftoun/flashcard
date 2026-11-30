@@ -1,5 +1,7 @@
 package com.example.flashcards.data.repositories
 
+import com.example.flashcards.data.data_sources.local.InMemoryQuestionDao
+import com.example.flashcards.data.data_sources.local.InMemorySubjectDao
 import com.example.flashcards.domain.models.Difficulty
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -12,23 +14,26 @@ import org.junit.Test
 
 class FlashcardRepositoryImplTest {
 
+    private fun createRepository(): FlashcardRepositoryImpl =
+        FlashcardRepositoryImpl(InMemorySubjectDao(), InMemoryQuestionDao())
+
     @Test
     fun initialState_hasEmptySubjectsAndQuestions() = runBlocking {
-        val repository = FlashcardRepositoryImpl()
+        val repository = createRepository()
 
-        assertEquals(emptyList<Any>(), repository.observeSubjects().value)
+        assertEquals(emptyList<Any>(), repository.observeSubjects().first())
         assertEquals(emptyList<Any>(), repository.observeQuestions(1L).first())
     }
 
     @Test
     fun addSubject_emitsUpdatedSubjectsWithUniqueIds() = runBlocking {
-        val repository = FlashcardRepositoryImpl()
+        val repository = createRepository()
 
         val first = repository.addSubject("Kotlin")
         val second = repository.addSubject("Android")
         val third = repository.addSubject("Databases")
 
-        val emitted = repository.observeSubjects().value
+        val emitted = repository.observeSubjects().first()
         assertEquals(listOf(first, second, third), emitted)
 
         val uniqueIds = emitted.map { it.id }.toSet()
@@ -37,7 +42,7 @@ class FlashcardRepositoryImplTest {
 
     @Test
     fun addQuestion_filtersBySubjectAndGeneratesUniqueIds() = runBlocking {
-        val repository = FlashcardRepositoryImpl()
+        val repository = createRepository()
         val kotlinSubject = repository.addSubject("Kotlin")
         val mathSubject = repository.addSubject("Math")
 
@@ -75,7 +80,7 @@ class FlashcardRepositoryImplTest {
 
     @Test
     fun observeQuestions_emitsUpdatesToActiveCollector() = runBlocking {
-        val repository = FlashcardRepositoryImpl()
+        val repository = createRepository()
         val subject = repository.addSubject("Science")
 
         val emissionsDeferred = async(start = CoroutineStart.UNDISPATCHED) {

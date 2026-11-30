@@ -2,7 +2,7 @@ package com.example.flashcards.domain.use_cases
 
 import com.example.flashcards.data.repositories.FlashcardRepository
 import com.example.flashcards.domain.models.Subject
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 /**
@@ -11,5 +11,5 @@ import javax.inject.Inject
 class ObserveSubjectsUseCase @Inject constructor(
     private val repository: FlashcardRepository
 ) {
-    operator fun invoke(): StateFlow<List<Subject>> = repository.observeSubjects()
+    operator fun invoke(): Flow<List<Subject>> = repository.observeSubjects()
 }

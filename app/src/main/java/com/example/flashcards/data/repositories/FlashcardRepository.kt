@@ -4,7 +4,6 @@ import com.example.flashcards.domain.models.Difficulty
 import com.example.flashcards.domain.models.Question
 import com.example.flashcards.domain.models.Subject
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Data access contract for managing flashcard subjects and questions.
@@ -14,7 +13,7 @@ interface FlashcardRepository {
     /**
      * Emits the current list of subjects whenever it changes.
      */
-    fun observeSubjects(): StateFlow<List<Subject>>
+    fun observeSubjects(): Flow<List<Subject>>
 
     /**
      * Emits the list of questions belonging to [subjectId] whenever it changes.

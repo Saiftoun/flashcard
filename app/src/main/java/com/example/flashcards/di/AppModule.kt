@@ -64,7 +64,10 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideFlashcardRepository(): FlashcardRepository {
-        return FlashcardRepositoryImpl()
+    fun provideFlashcardRepository(
+        subjectDao: SubjectDao,
+        questionDao: QuestionDao
+    ): FlashcardRepository {
+        return FlashcardRepositoryImpl(subjectDao, questionDao)
     }
 }

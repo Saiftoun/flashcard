@@ -1,5 +1,7 @@
 package com.example.flashcards.ui.question_creation.state_holder
 
+import com.example.flashcards.data.data_sources.local.InMemoryQuestionDao
+import com.example.flashcards.data.data_sources.local.InMemorySubjectDao
 import com.example.flashcards.data.repositories.FlashcardRepository
 import com.example.flashcards.data.repositories.FlashcardRepositoryImpl
 import com.example.flashcards.domain.models.Difficulty
@@ -14,7 +16,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
@@ -115,7 +116,7 @@ class QuestionCreationViewModelTest {
     @Test
     fun successfulSave_updatesQuestionListClearsFormAndEmitsEffect() =
         runTest(mainDispatcherRule.testDispatcher) {
-            val realRepo = FlashcardRepositoryImpl()
+            val realRepo = createRepository()
             val viewModel = createViewModel(realRepo)
             runCurrent()
 
@@ -167,7 +168,7 @@ class QuestionCreationViewModelTest {
     @Test
     fun switchingSubjects_removesOldQuestionsAndIgnoresLaterOldSubjectUpdates() =
         runTest(mainDispatcherRule.testDispatcher) {
-            val realRepo = FlashcardRepositoryImpl()
+            val realRepo = createRepository()
             val kotlin = realRepo.addSubject("Kotlin")
             val math = realRepo.addSubject("Math")
             val kotlinQuestion1 = realRepo.addQuestion(
@@ -286,6 +287,9 @@ class QuestionCreationViewModelTest {
             assertEquals(QuestionCreationEffect.Error("Save failed"), viewModel.effects.first())
         }
 
+    private fun createRepository(): FlashcardRepositoryImpl =
+        FlashcardRepositoryImpl(InMemorySubjectDao(), InMemoryQuestionDao())
+
     private fun createViewModel(repository: FlashcardRepository): QuestionCreationViewModel =
         QuestionCreationViewModel(
             observeSubjectsUseCase = ObserveSubjectsUseCase(repository),
@@ -295,7 +299,7 @@ class QuestionCreationViewModelTest {
         )
 
     private class FakeFlashcardRepository : FlashcardRepository {
-        private val delegate = FlashcardRepositoryImpl()
+        private val delegate = FlashcardRepositoryImpl(InMemorySubjectDao(), InMemoryQuestionDao())
 
         var addSubjectCallCount = 0
         var addQuestionCallCount = 0
@@ -303,7 +307,7 @@ class QuestionCreationViewModelTest {
         val releasePausedQuestionSave = CompletableDeferred<Unit>()
         var addQuestionError: Throwable? = null
 
-        override fun observeSubjects(): StateFlow<List<Subject>> = delegate.observeSubjects()
+        override fun observeSubjects(): Flow<List<Subject>> = delegate.observeSubjects()
 
         override fun observeQuestions(subjectId: Long): Flow<List<Question>> =
             delegate.observeQuestions(subjectId)
