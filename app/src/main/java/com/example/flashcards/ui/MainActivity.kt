@@ -13,6 +13,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.flashcards.common.Constants
 import com.example.flashcards.ui.coin_detail.ui_elements.CoinDetailScreen
 import com.example.flashcards.ui.coin_list.ui_elements.CoinListScreen
+import com.example.flashcards.ui.question_creation.ui_elements.QuestionCreationScreen
 import com.example.flashcards.ui.theme.CryptoTheme
 import dagger.hilt.android.AndroidEntryPoint
 import androidx.navigation.compose.composable
@@ -31,8 +32,13 @@ class MainActivity : ComponentActivity() {
                     val navController = rememberNavController()
                     NavHost(
                         navController = navController,
-                        startDestination = Screen.CoinListScreen.route
+                        startDestination = Screen.QuestionCreationScreen.route
                     ) {
+                        composable(
+                            route = Screen.QuestionCreationScreen.route
+                        ) {
+                            QuestionCreationScreen()
+                        }
                         composable(
                             route = Screen.CoinListScreen.route
                         ) {
