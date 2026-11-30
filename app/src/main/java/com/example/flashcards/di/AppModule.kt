@@ -1,6 +1,11 @@
 package com.example.flashcards.di
 
+import android.content.Context
+import androidx.room.Room
 import com.example.flashcards.common.Constants
+import com.example.flashcards.data.data_sources.local.FlashcardDatabase
+import com.example.flashcards.data.data_sources.local.dao.QuestionDao
+import com.example.flashcards.data.data_sources.local.dao.SubjectDao
 import com.example.flashcards.data.repositories.CoinRepository
 import com.example.flashcards.data.repositories.CoinRepositoryImpl
 import com.example.flashcards.data.repositories.FlashcardRepository
@@ -9,6 +14,7 @@ import com.example.flashcards.data.data_sources.remote.CoinPaprikaApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -32,6 +38,28 @@ object AppModule {
     @Singleton
     fun provideCoinRepository(api:CoinPaprikaApi):CoinRepository {
         return CoinRepositoryImpl(api)
+    }
+
+    @Provides
+    @Singleton
+    fun provideFlashcardDatabase(@ApplicationContext context: Context): FlashcardDatabase {
+        return Room.databaseBuilder(
+            context,
+            FlashcardDatabase::class.java,
+            "flashcards.db"
+        ).build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideSubjectDao(database: FlashcardDatabase): SubjectDao {
+        return database.subjectDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideQuestionDao(database: FlashcardDatabase): QuestionDao {
+        return database.questionDao()
     }
 
     @Provides
