@@ -1,0 +1,1244 @@
+{
+  "format": "openflowkit.scene",
+  "schemaVersion": 1,
+  "id": "d0914d8f-7b21-458d-9dac-b52a0619f919",
+  "name": "Add Question Sequence",
+  "createdAt": "2026-11-30T05:10:09.175Z",
+  "updatedAt": "2026-11-30T05:10:09.175Z",
+  "pages": [
+    {
+      "id": "d0914d8f-7b21-458d-9dac-b52a0619f919:page-1",
+      "name": "Page 1",
+      "diagramKind": "sequence",
+      "layers": [
+        {
+          "id": "default",
+          "name": "Default",
+          "visible": true,
+          "locked": false
+        }
+      ],
+      "nodes": [
+        {
+          "id": "dsl-1tki9qc",
+          "kind": "frame",
+          "parentId": null,
+          "layerId": "default",
+          "zIndex": 0,
+          "transform": {
+            "translation": {
+              "x": 160,
+              "y": 80
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 1925,
+            "height": 1367
+          },
+          "content": {
+            "label": "Add Question Sequence"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "seqAutonumber": true,
+              "family": "sequence",
+              "version": 1,
+              "source": "sequence\ntitle: Add Question Sequence\nicons: off\nautonumber\n\nScreen = \"Screen (Planned)\" [person]\nVM = QuestionCreationViewModel\nValidator = FlashcardValidator\nAddUC = AddQuestionUseCase\nObserveUC = ObserveQuestionsUseCase\nRepo = FlashcardRepositoryImpl\nStateFlow = \"In-Memory StateFlow\" [db]\n\nnote over VM, StateFlow : \"Precondition: selectSubject opened question stream (QuestionCreationViewModel.kt:87-97, ObserveQuestionsUseCase.kt:14-15)\"\n\nScreen -> VM : \"onEvent(SaveQuestion) (Planned)\"\nVM -> Validator : \"validateQuestion(...) (QuestionCreationViewModel.kt:59,138-143, FlashcardValidator.kt:37-64)\"\nValidator --> VM : \"QuestionValidationResult (FlashcardValidator.kt:59-63)\"\n\nalt invalid input (QuestionCreationViewModel.kt:144-154) {\n  VM -> VM : \"set ValidationErrors, keep form (QuestionCreationViewModel.kt:145-153)\"\n  VM --> Screen : \"uiState with field errors (Planned)\"\n} else valid input (QuestionCreationViewModel.kt:159-185) {\n  VM -> VM : \"clear errors, isSubmitting = true (QuestionCreationViewModel.kt:159-166,193)\"\n  VM -> AddUC : \"invoke(...) (QuestionCreationViewModel.kt:168-173)\"\n  AddUC -> Repo : \"addQuestion(...) (AddQuestionUseCase.kt:14-24, FlashcardRepository.kt:32-37)\"\n  Repo -> StateFlow : \"questions.update (FlashcardRepositoryImpl.kt:43-58)\"\n  Repo --> AddUC : \"Question (FlashcardRepositoryImpl.kt:49-57)\"\n  AddUC --> VM : \"Question (AddQuestionUseCase.kt:19-24)\"\n  VM -> VM : \"clear form, difficulty = null, send QuestionSaved (QuestionCreationViewModel.kt:174-184)\"\n  VM -> VM : \"finally isSubmitting = false (QuestionCreationViewModel.kt:202-204)\"\n  StateFlow ->> Repo : \"filtered emission (FlashcardRepositoryImpl.kt:31-32)\"\n  Repo ->> ObserveUC : \"Flow<List<Question>> (ObserveQuestionsUseCase.kt:14-15)\"\n  ObserveUC ->> VM : \"update uiState.questions (QuestionCreationViewModel.kt:88-96)\"\n  VM --> Screen : \"uiState.questions & QuestionSaved effect (Planned)\"\n}",
+              "hash": "1p61bo1",
+              "title": "Add Question Sequence",
+              "icons": "off"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "alt-1",
+          "kind": "annotation",
+          "parentId": "dsl-1tki9qc",
+          "layerId": "default",
+          "zIndex": 0,
+          "transform": {
+            "translation": {
+              "x": 16,
+              "y": 384
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 1853,
+            "height": 137
+          },
+          "content": {
+            "seqFragmentId": "alt-1",
+            "label": "ALT",
+            "subLabel": "invalid input (QuestionCreationViewModel.kt : 144-154)",
+            "seqGuard": {
+              "x": 134,
+              "width": 253
+            },
+            "color": "violet",
+            "seqMessageOrder": 3,
+            "seqFragmentContinued": true
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "alt-1",
+              "line": 20,
+              "seqBranch": true,
+              "seqFragmentType": "alt",
+              "seqFragmentBranch": 0,
+              "seqFragmentParent": null,
+              "seqFragmentStart": 3,
+              "seqFragmentEnd": 4,
+              "seqFragmentEndLine": 23
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "alt-2",
+          "kind": "annotation",
+          "parentId": "dsl-1tki9qc",
+          "layerId": "default",
+          "zIndex": 0,
+          "transform": {
+            "translation": {
+              "x": 16,
+              "y": 521
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 1853,
+            "height": 750
+          },
+          "content": {
+            "seqFragmentId": "alt-2",
+            "label": "ELSE",
+            "subLabel": "valid input (QuestionCreationViewModel.kt : 159-185)",
+            "seqGuard": {
+              "x": 134,
+              "width": 253
+            },
+            "color": "violet",
+            "seqMessageOrder": 5,
+            "seqFragmentDivider": true
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "alt-2",
+              "line": 23,
+              "seqBranch": true,
+              "seqFragmentType": "alt",
+              "seqFragmentBranch": 1,
+              "seqFragmentParent": null,
+              "seqFragmentStart": 5,
+              "seqFragmentEnd": 16,
+              "seqFragmentEndLine": 36
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "Screen",
+          "kind": "sequence_participant",
+          "parentId": "dsl-1tki9qc",
+          "layerId": "default",
+          "zIndex": 1,
+          "transform": {
+            "translation": {
+              "x": 56,
+              "y": 72
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 168,
+            "height": 1271
+          },
+          "content": {
+            "label": "Screen (Planned)",
+            "seqParticipantKind": "participant"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "Screen",
+              "line": 6,
+              "seqParticipant": true,
+              "seqDeclared": true,
+              "seqFirstUseLine": 16
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "VM",
+          "kind": "sequence_participant",
+          "parentId": "dsl-1tki9qc",
+          "layerId": "default",
+          "zIndex": 1,
+          "transform": {
+            "translation": {
+              "x": 308,
+              "y": 72
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 210,
+            "height": 1271
+          },
+          "content": {
+            "label": "QuestionCreationViewModel",
+            "seqParticipantKind": "participant"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "VM",
+              "line": 7,
+              "seqParticipant": true,
+              "seqDeclared": true,
+              "seqFirstUseLine": 16
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "Validator",
+          "kind": "sequence_participant",
+          "parentId": "dsl-1tki9qc",
+          "layerId": "default",
+          "zIndex": 1,
+          "transform": {
+            "translation": {
+              "x": 602,
+              "y": 72
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 168,
+            "height": 1271
+          },
+          "content": {
+            "label": "FlashcardValidator",
+            "seqParticipantKind": "participant"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "Validator",
+              "line": 8,
+              "seqParticipant": true,
+              "seqDeclared": true,
+              "seqFirstUseLine": 17
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "AddUC",
+          "kind": "sequence_participant",
+          "parentId": "dsl-1tki9qc",
+          "layerId": "default",
+          "zIndex": 1,
+          "transform": {
+            "translation": {
+              "x": 854,
+              "y": 72
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 168,
+            "height": 1271
+          },
+          "content": {
+            "label": "AddQuestionUseCase",
+            "seqParticipantKind": "participant"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "AddUC",
+              "line": 9,
+              "seqParticipant": true,
+              "seqDeclared": true,
+              "seqFirstUseLine": 25
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "ObserveUC",
+          "kind": "sequence_participant",
+          "parentId": "dsl-1tki9qc",
+          "layerId": "default",
+          "zIndex": 1,
+          "transform": {
+            "translation": {
+              "x": 1106,
+              "y": 72
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 202,
+            "height": 1271
+          },
+          "content": {
+            "label": "ObserveQuestionsUseCase",
+            "seqParticipantKind": "participant"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "ObserveUC",
+              "line": 10,
+              "seqParticipant": true,
+              "seqDeclared": true,
+              "seqFirstUseLine": 33
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "Repo",
+          "kind": "sequence_participant",
+          "parentId": "dsl-1tki9qc",
+          "layerId": "default",
+          "zIndex": 1,
+          "transform": {
+            "translation": {
+              "x": 1392,
+              "y": 72
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 192,
+            "height": 1271
+          },
+          "content": {
+            "label": "FlashcardRepositoryImpl",
+            "seqParticipantKind": "participant"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "Repo",
+              "line": 11,
+              "seqParticipant": true,
+              "seqDeclared": true,
+              "seqFirstUseLine": 26
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "StateFlow",
+          "kind": "sequence_participant",
+          "parentId": "dsl-1tki9qc",
+          "layerId": "default",
+          "zIndex": 1,
+          "transform": {
+            "translation": {
+              "x": 1668,
+              "y": 72
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 171,
+            "height": 1271
+          },
+          "content": {
+            "label": "In-Memory StateFlow",
+            "seqParticipantKind": "participant",
+            "seqStereotype": "db"
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "StateFlow",
+              "line": 12,
+              "seqParticipant": true,
+              "seqDeclared": true,
+              "seqStereotype": "db",
+              "seqFirstUseLine": 27
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "note-1",
+          "kind": "sequence_note",
+          "parentId": "dsl-1tki9qc",
+          "layerId": "default",
+          "zIndex": 2,
+          "transform": {
+            "translation": {
+              "x": 701.5,
+              "y": 146
+            },
+            "rotationRadians": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "size": {
+            "width": 783,
+            "height": 56
+          },
+          "content": {
+            "label": "Precondition: selectSubject opened question stream (QuestionCreationViewModel.kt:87-97, ObserveQuestionsUseCase.kt:14-15)",
+            "seqNotePosition": "over",
+            "seqNoteTargets": [
+              "VM",
+              "StateFlow"
+            ],
+            "seqMessageOrder": 0
+          },
+          "appearance": {},
+          "ports": [],
+          "metadata": {
+            "dsl": {
+              "id": "note-1",
+              "line": 14,
+              "seqNote": true
+            }
+          },
+          "extensions": {}
+        }
+      ],
+      "connectors": [
+        {
+          "id": "msg-1",
+          "source": {
+            "nodeId": "Screen",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-1-label",
+              "text": "onEvent(SaveQuestion) (Planned)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": -20.5
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "sync",
+            "seqMessageOrder": 0,
+            "seqMessageRow": 1.6730769230769231
+          },
+          "metadata": {
+            "dsl": {
+              "line": 16,
+              "seqArrow": "->"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-2",
+          "source": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "Validator",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-2-label",
+              "text": "validateQuestion(...) (QuestionCreationViewModel.kt:59,138-143, FlashcardValidator.kt:37-64)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": -28
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "sync",
+            "seqMessageOrder": 1,
+            "seqMessageRow": 2.980769230769231
+          },
+          "metadata": {
+            "dsl": {
+              "line": 17,
+              "seqArrow": "->"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-3",
+          "source": {
+            "nodeId": "Validator",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-3-label",
+              "text": "QuestionValidationResult (FlashcardValidator.kt:59-63)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": -20.5
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "return",
+            "seqMessageOrder": 2,
+            "seqMessageRow": 4
+          },
+          "metadata": {
+            "dsl": {
+              "line": 18,
+              "seqArrow": "-->"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-4",
+          "source": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-4-label",
+              "text": "set ValidationErrors, keep form (QuestionCreationViewModel.kt:145-153)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": 0
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "self",
+            "seqMessageOrder": 3,
+            "seqMessageRow": 5.076923076923077
+          },
+          "metadata": {
+            "dsl": {
+              "line": 21,
+              "seqArrow": "->"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-5",
+          "source": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "Screen",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-5-label",
+              "text": "uiState with field errors (Planned)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": -20.5
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "return",
+            "seqMessageOrder": 4,
+            "seqMessageRow": 6.634615384615385
+          },
+          "metadata": {
+            "dsl": {
+              "line": 22,
+              "seqArrow": "-->"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-6",
+          "source": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-6-label",
+              "text": "clear errors, isSubmitting = true (QuestionCreationViewModel.kt:159-166,193)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": 0
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "self",
+            "seqMessageOrder": 5,
+            "seqMessageRow": 7.711538461538462
+          },
+          "metadata": {
+            "dsl": {
+              "line": 24,
+              "seqArrow": "->"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-7",
+          "source": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "AddUC",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-7-label",
+              "text": "invoke(...) (QuestionCreationViewModel.kt:168-173)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": -20.5
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "sync",
+            "seqMessageOrder": 6,
+            "seqMessageRow": 9.26923076923077
+          },
+          "metadata": {
+            "dsl": {
+              "line": 25,
+              "seqArrow": "->"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-8",
+          "source": {
+            "nodeId": "AddUC",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "Repo",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-8-label",
+              "text": "addQuestion(...) (AddQuestionUseCase.kt:14-24, FlashcardRepository.kt:32-37)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": -28
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "sync",
+            "seqMessageOrder": 7,
+            "seqMessageRow": 10.576923076923077
+          },
+          "metadata": {
+            "dsl": {
+              "line": 26,
+              "seqArrow": "->"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-9",
+          "source": {
+            "nodeId": "Repo",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "StateFlow",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-9-label",
+              "text": "questions.update (FlashcardRepositoryImpl.kt:43-58)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": -20.5
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "sync",
+            "seqMessageOrder": 8,
+            "seqMessageRow": 11.596153846153847
+          },
+          "metadata": {
+            "dsl": {
+              "line": 27,
+              "seqArrow": "->"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-10",
+          "source": {
+            "nodeId": "Repo",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "AddUC",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-10-label",
+              "text": "Question (FlashcardRepositoryImpl.kt:49-57)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": -20.5
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "return",
+            "seqMessageOrder": 9,
+            "seqMessageRow": 12.615384615384615
+          },
+          "metadata": {
+            "dsl": {
+              "line": 28,
+              "seqArrow": "-->"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-11",
+          "source": {
+            "nodeId": "AddUC",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-11-label",
+              "text": "Question (AddQuestionUseCase.kt:19-24)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": -20.5
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "return",
+            "seqMessageOrder": 10,
+            "seqMessageRow": 13.634615384615385
+          },
+          "metadata": {
+            "dsl": {
+              "line": 29,
+              "seqArrow": "-->"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-12",
+          "source": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-12-label",
+              "text": "clear form, difficulty = null, send QuestionSaved (QuestionCreationViewModel.kt:174-184)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": 0
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "self",
+            "seqMessageOrder": 11,
+            "seqMessageRow": 14.634615384615385
+          },
+          "metadata": {
+            "dsl": {
+              "line": 30,
+              "seqArrow": "->"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-13",
+          "source": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-13-label",
+              "text": "finally isSubmitting = false (QuestionCreationViewModel.kt:202-204)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": 0
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "self",
+            "seqMessageOrder": 12,
+            "seqMessageRow": 15.634615384615385
+          },
+          "metadata": {
+            "dsl": {
+              "line": 31,
+              "seqArrow": "->"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-14",
+          "source": {
+            "nodeId": "StateFlow",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "Repo",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-14-label",
+              "text": "filtered emission (FlashcardRepositoryImpl.kt:31-32)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": -20.5
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "async",
+            "seqMessageOrder": 13,
+            "seqMessageRow": 17.192307692307693
+          },
+          "metadata": {
+            "dsl": {
+              "line": 32,
+              "seqArrow": "->>"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-15",
+          "source": {
+            "nodeId": "Repo",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "ObserveUC",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-15-label",
+              "text": "Flow<List<Question>> (ObserveQuestionsUseCase.kt:14-15)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": -20.5
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "async",
+            "seqMessageOrder": 14,
+            "seqMessageRow": 18.21153846153846
+          },
+          "metadata": {
+            "dsl": {
+              "line": 33,
+              "seqArrow": "->>"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-16",
+          "source": {
+            "nodeId": "ObserveUC",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-16-label",
+              "text": "update uiState.questions (QuestionCreationViewModel.kt:88-96)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": -28
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "async",
+            "seqMessageOrder": 15,
+            "seqMessageRow": 19.51923076923077
+          },
+          "metadata": {
+            "dsl": {
+              "line": 34,
+              "seqArrow": "->>"
+            }
+          },
+          "extensions": {}
+        },
+        {
+          "id": "msg-17",
+          "source": {
+            "nodeId": "VM",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "target": {
+            "nodeId": "Screen",
+            "portId": null,
+            "anchor": null,
+            "point": null
+          },
+          "route": {
+            "kind": "direct",
+            "ownership": "automatic"
+          },
+          "waypoints": [],
+          "labels": [
+            {
+              "id": "msg-17-label",
+              "text": "uiState.questions & QuestionSaved effect (Planned)",
+              "pathRatio": 0.5,
+              "offset": {
+                "x": 0,
+                "y": -28
+              },
+              "metadata": {}
+            }
+          ],
+          "appearance": {},
+          "semantics": {
+            "seqMessageKind": "return",
+            "seqMessageOrder": 16,
+            "seqMessageRow": 20.826923076923077
+          },
+          "metadata": {
+            "dsl": {
+              "line": 35,
+              "seqArrow": "-->"
+            }
+          },
+          "extensions": {}
+        }
+      ],
+      "metadata": {},
+      "extensions": {}
+    }
+  ],
+  "metadata": {},
+  "extensions": {}
+}
