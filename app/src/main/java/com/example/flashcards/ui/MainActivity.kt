@@ -17,7 +17,7 @@ import com.example.flashcards.ui.coin_detail.ui_elements.CoinDetailScreen
 import com.example.flashcards.ui.coin_list.ui_elements.CoinListScreen
 import com.example.flashcards.ui.question_creation.ui_elements.QuestionCreationScreen
 import com.example.flashcards.ui.study.ui_elements.StudyScreen
-import com.example.flashcards.ui.theme.CryptoTheme
+import com.example.flashcards.ui.theme.FlashcardsTheme
 import dagger.hilt.android.AndroidEntryPoint
 import androidx.navigation.compose.composable
 
@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            CryptoTheme {
+            FlashcardsTheme {
                 // A surface container using the 'background' color from the theme
                 Surface(
                     modifier = Modifier.fillMaxSize(),

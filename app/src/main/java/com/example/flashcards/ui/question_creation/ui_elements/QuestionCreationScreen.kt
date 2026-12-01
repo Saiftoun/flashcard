@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +44,7 @@ import com.example.flashcards.R
 import com.example.flashcards.domain.models.Difficulty
 import com.example.flashcards.domain.models.Question
 import com.example.flashcards.domain.models.Subject
+import com.example.flashcards.ui.common.DifficultyBadge
 import com.example.flashcards.ui.question_creation.state_holder.QuestionCreationEffect
 import com.example.flashcards.ui.question_creation.state_holder.QuestionCreationEvent
 import com.example.flashcards.ui.question_creation.state_holder.QuestionCreationViewModel
@@ -98,22 +101,28 @@ fun QuestionCreationScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                SubjectSection(
-                    subjects = uiState.subjects,
-                    selectedSubject = uiState.selectedSubject,
-                    newSubjectName = uiState.newSubjectName,
-                    newSubjectError = validationErrorMessage(uiState.newSubjectError),
-                    subjectError = validationErrorMessage(uiState.subjectError),
-                    onSubjectSelected = { viewModel.onEvent(QuestionCreationEvent.SelectSubject(it)) }, // L52
-                    onNewSubjectNameChange = {
-                        viewModel.onEvent(                                    // L52
-                            QuestionCreationEvent.UpdateFormField(
-                                QuestionFormField.NEW_SUBJECT_NAME, it
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    SubjectSection(
+                        subjects = uiState.subjects,
+                        selectedSubject = uiState.selectedSubject,
+                        newSubjectName = uiState.newSubjectName,
+                        newSubjectError = validationErrorMessage(uiState.newSubjectError),
+                        subjectError = validationErrorMessage(uiState.subjectError),
+                        onSubjectSelected = { viewModel.onEvent(QuestionCreationEvent.SelectSubject(it)) }, // L52
+                        onNewSubjectNameChange = {
+                            viewModel.onEvent(                                    // L52
+                                QuestionCreationEvent.UpdateFormField(
+                                    QuestionFormField.NEW_SUBJECT_NAME, it
+                                )
                             )
-                        )
-                    },
-                    onAddSubject = { viewModel.onEvent(QuestionCreationEvent.AddSubject) } // L52
-                )
+                        },
+                        onAddSubject = { viewModel.onEvent(QuestionCreationEvent.AddSubject) } // L52
+                    )
+                }
             }
 
             item {
@@ -137,7 +146,7 @@ fun QuestionCreationScreen(
             }
 
             item {
-                Button(
+                FilledTonalButton(
                     onClick = { uiState.selectedSubject?.let { onStudySubject(it.id) } },
                     enabled = uiState.selectedSubject != null,
                     modifier = Modifier.fillMaxWidth()
@@ -147,7 +156,12 @@ fun QuestionCreationScreen(
             }
 
             item {
-                QuestionFormSection(
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    QuestionFormSection(
                     questionText = uiState.questionText,
                     expectedAnswer = uiState.expectedAnswer,
                     difficulty = uiState.difficulty,
@@ -173,7 +187,8 @@ fun QuestionCreationScreen(
                         viewModel.onEvent(QuestionCreationEvent.UpdateDifficulty(it)) // L52
                     },
                     onSave = { viewModel.onEvent(QuestionCreationEvent.SaveQuestion) } // L52
-                )
+                    )
+                }
             }
 
             if (uiState.questions.isNotEmpty()) {
@@ -203,7 +218,10 @@ private fun SubjectSection(
     onNewSubjectNameChange: (String) -> Unit,
     onAddSubject: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         Text("Subjects", style = MaterialTheme.typography.titleMedium)
 
         if (subjects.isNotEmpty()) {
@@ -253,7 +271,10 @@ private fun QuestionFormSection(
     onDifficultySelected: (Difficulty) -> Unit,
     onSave: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         Text("New Question", style = MaterialTheme.typography.titleMedium)
 
         OutlinedTextField(
@@ -310,7 +331,7 @@ private fun DifficultySelector(
             FilterChip(
                 selected = selected == level,
                 onClick = { onSelected(level) },
-                label = { Text(level.name) },
+                label = { Text(level.name.lowercase().replaceFirstChar { it.uppercase() }) },
                 border = BorderStroke(
                     width = 1.dp,
                     color = if (selected == level)
@@ -327,26 +348,19 @@ private fun DifficultySelector(
 private fun QuestionCard(question: Question) {
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            DifficultyBadge(difficulty = question.difficulty)
             Text(question.text, style = MaterialTheme.typography.bodyLarge)
             Text(
                 "Answer: ${question.expectedAnswer}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                question.difficulty.name,
-                style = MaterialTheme.typography.labelSmall,
-                color = when (question.difficulty) {
-                    Difficulty.EASY -> MaterialTheme.colorScheme.primary
-                    Difficulty.MEDIUM -> MaterialTheme.colorScheme.tertiary
-                    Difficulty.HARD -> MaterialTheme.colorScheme.error
-                }
             )
         }
     }
