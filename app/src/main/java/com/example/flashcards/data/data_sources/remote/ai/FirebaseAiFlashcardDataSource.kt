@@ -43,6 +43,6 @@ class FirebaseAiFlashcardDataSource @Inject constructor() : FlashcardAiDataSourc
 
     private companion object {
         // Fast, low-cost Gemini model available on the Firebase AI Logic free tier.
-        const val MODEL_NAME = "gemini-2.5-flash"
+        const val MODEL_NAME = "gemini-3.8-flash"
     }
 }
