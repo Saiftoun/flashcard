@@ -94,11 +94,15 @@ dependencies {
     implementation("androidx.room:room-ktx:2.7.2")
     kapt("androidx.room:room-compiler:2.7.2")
 
-    // Firebase AI Logic (Gemini)
+    // Firebase AI Logic (Gemini) + Cloud Firestore (community decks)
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-ai")
+    implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-appcheck-playintegrity")
     debugImplementation("com.google.firebase:firebase-appcheck-debug")
+
+    // suspend await() extensions for Firestore/Play Services tasks
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
 
     // Gson (JSON parsing for AI flashcard responses)
     implementation("com.google.code.gson:gson:2.10.1")
