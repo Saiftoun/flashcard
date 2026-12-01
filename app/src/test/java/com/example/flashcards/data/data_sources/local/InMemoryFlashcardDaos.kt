@@ -26,6 +26,10 @@ class InMemorySubjectDao : SubjectDao {
         subjects.update { current -> current + subject.copy(id = id) }
         return id
     }
+
+    override suspend fun deleteById(id: Long) {
+        subjects.update { current -> current.filterNot { it.id == id } }
+    }
 }
 
 /**
@@ -43,5 +47,9 @@ class InMemoryQuestionDao : QuestionDao {
         val id = nextId.getAndIncrement()
         questions.update { current -> current + question.copy(id = id) }
         return id
+    }
+
+    override suspend fun deleteById(id: Long) {
+        questions.update { current -> current.filterNot { it.id == id } }
     }
 }

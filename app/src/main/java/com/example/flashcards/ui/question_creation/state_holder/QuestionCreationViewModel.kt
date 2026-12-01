@@ -2,9 +2,12 @@ package com.example.flashcards.ui.question_creation.state_holder
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.flashcards.domain.models.Question
 import com.example.flashcards.domain.models.Subject
 import com.example.flashcards.domain.use_cases.AddQuestionUseCase
 import com.example.flashcards.domain.use_cases.AddSubjectUseCase
+import com.example.flashcards.domain.use_cases.DeleteQuestionUseCase
+import com.example.flashcards.domain.use_cases.DeleteSubjectUseCase
 import com.example.flashcards.domain.use_cases.GenerateQuestionsUseCase
 import com.example.flashcards.domain.use_cases.ObserveQuestionsUseCase
 import com.example.flashcards.domain.use_cases.ObserveSubjectsUseCase
@@ -32,6 +35,8 @@ class QuestionCreationViewModel @Inject constructor(
     private val observeQuestionsUseCase: ObserveQuestionsUseCase,
     private val addSubjectUseCase: AddSubjectUseCase,
     private val addQuestionUseCase: AddQuestionUseCase,
+    private val deleteSubjectUseCase: DeleteSubjectUseCase,
+    private val deleteQuestionUseCase: DeleteQuestionUseCase,
     private val generateQuestionsUseCase: GenerateQuestionsUseCase
 ) : ViewModel() {
 
@@ -60,6 +65,8 @@ class QuestionCreationViewModel @Inject constructor(
             QuestionCreationEvent.AddSubject -> addSubject()
             QuestionCreationEvent.SaveQuestion -> saveQuestion()
             QuestionCreationEvent.GenerateQuestions -> generateQuestions()
+            is QuestionCreationEvent.DeleteSubject -> deleteSubject(event.subject)
+            is QuestionCreationEvent.DeleteQuestion -> deleteQuestion(event.question)
         }
     }
 
@@ -131,6 +138,31 @@ class QuestionCreationViewModel @Inject constructor(
             val created = addSubjectUseCase(validation.trimmedName)
             _uiState.update { it.copy(newSubjectName = "", newSubjectError = null) }
             _effects.send(QuestionCreationEffect.SubjectAdded(created.name))
+        }
+    }
+
+    private fun deleteSubject(subject: Subject) {
+        if (_uiState.value.isSubmitting) return
+
+        submitAction(errorFallback = "Failed to delete subject") {
+            deleteSubjectUseCase(subject.id)
+            // If the deleted subject was selected, stop observing it and clear the selection.
+            if (_uiState.value.selectedSubject?.id == subject.id) {
+                questionsJob?.cancel()
+                _uiState.update {
+                    it.copy(selectedSubject = null, questions = emptyList())
+                }
+            }
+            _effects.send(QuestionCreationEffect.SubjectDeleted(subject.name))
+        }
+    }
+
+    private fun deleteQuestion(question: Question) {
+        if (_uiState.value.isSubmitting) return
+
+        submitAction(errorFallback = "Failed to delete question") {
+            deleteQuestionUseCase(question.id)
+            _effects.send(QuestionCreationEffect.QuestionDeleted)
         }
     }
 

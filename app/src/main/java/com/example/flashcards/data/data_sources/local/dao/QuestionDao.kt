@@ -23,4 +23,10 @@ interface QuestionDao {
      */
     @Insert
     suspend fun insert(question: QuestionEntity): Long
+
+    /**
+     * Deletes the question with [id].
+     */
+    @Query("DELETE FROM questions WHERE id = :id")
+    suspend fun deleteById(id: Long)
 }

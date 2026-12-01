@@ -50,4 +50,12 @@ class FlashcardRepositoryImpl @Inject constructor(
         val generatedId = questionDao.insert(question.toEntity())
         return question.copy(id = generatedId)
     }
+
+    override suspend fun deleteSubject(id: Long) {
+        subjectDao.deleteById(id)
+    }
+
+    override suspend fun deleteQuestion(id: Long) {
+        questionDao.deleteById(id)
+    }
 }

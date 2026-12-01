@@ -1,11 +1,13 @@
 package com.example.flashcards.ui.question_creation.ui_elements
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,12 +18,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -35,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -75,6 +82,10 @@ fun QuestionCreationScreen(
                     snackbarHostState.showSnackbar("Question saved!")
                 is QuestionCreationEffect.SubjectAdded ->
                     snackbarHostState.showSnackbar("Subject \"${effect.name}\" added!")
+                is QuestionCreationEffect.QuestionDeleted ->
+                    snackbarHostState.showSnackbar("Question deleted")
+                is QuestionCreationEffect.SubjectDeleted ->
+                    snackbarHostState.showSnackbar("Subject \"${effect.name}\" deleted")
                 is QuestionCreationEffect.QuestionsGenerated ->
                     snackbarHostState.showSnackbar(
                         if (effect.skipped > 0) {
@@ -120,7 +131,10 @@ fun QuestionCreationScreen(
                                 )
                             )
                         },
-                        onAddSubject = { viewModel.onEvent(QuestionCreationEvent.AddSubject) } // L52
+                        onAddSubject = { viewModel.onEvent(QuestionCreationEvent.AddSubject) }, // L52
+                        onDeleteSubject = {
+                            viewModel.onEvent(QuestionCreationEvent.DeleteSubject(it)) // L52
+                        }
                     )
                 }
             }
@@ -199,7 +213,12 @@ fun QuestionCreationScreen(
                     )
                 }
                 items(uiState.questions) { question ->
-                    QuestionCard(question = question)
+                    QuestionCard(
+                        question = question,
+                        onDelete = {
+                            viewModel.onEvent(QuestionCreationEvent.DeleteQuestion(question)) // L52
+                        }
+                    )
                 }
             }
         }
@@ -216,7 +235,8 @@ private fun SubjectSection(
     subjectError: String?,
     onSubjectSelected: (Subject) -> Unit,
     onNewSubjectNameChange: (String) -> Unit,
-    onAddSubject: () -> Unit
+    onAddSubject: () -> Unit,
+    onDeleteSubject: (Subject) -> Unit
 ) {
     Column(
         modifier = Modifier.padding(16.dp),
@@ -230,7 +250,17 @@ private fun SubjectSection(
                     FilterChip(
                         selected = subject.id == selectedSubject?.id,
                         onClick = { onSubjectSelected(subject) },
-                        label = { Text(subject.name) }
+                        label = { Text(subject.name) },
+                        trailingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = "Delete subject ${subject.name}",
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .clickable { onDeleteSubject(subject) },
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     )
                 }
             }
@@ -345,23 +375,36 @@ private fun DifficultySelector(
 }
 
 @Composable
-private fun QuestionCard(question: Question) {
+private fun QuestionCard(question: Question, onDelete: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            DifficultyBadge(difficulty = question.difficulty)
-            Text(question.text, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                "Answer: ${question.expectedAnswer}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                DifficultyBadge(difficulty = question.difficulty)
+                Text(question.text, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Answer: ${question.expectedAnswer}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = "Delete question",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
         }
     }
 }

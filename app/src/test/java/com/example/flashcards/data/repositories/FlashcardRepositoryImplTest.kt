@@ -96,4 +96,37 @@ class FlashcardRepositoryImplTest {
 
         assertEquals(listOf(emptyList(), listOf(added)), emissionsDeferred.await())
     }
+
+    @Test
+    fun deleteSubject_removesItFromObservations() = runBlocking {
+        val repository = createRepository()
+        val kotlin = repository.addSubject("Kotlin")
+        val math = repository.addSubject("Math")
+
+        repository.deleteSubject(kotlin.id)
+
+        assertEquals(listOf(math), repository.observeSubjects().first())
+    }
+
+    @Test
+    fun deleteQuestion_removesOnlyThatQuestion() = runBlocking {
+        val repository = createRepository()
+        val subject = repository.addSubject("Kotlin")
+        val keep = repository.addQuestion(
+            subjectId = subject.id,
+            text = "What is val?",
+            expectedAnswer = "Read-only",
+            difficulty = Difficulty.EASY
+        )
+        val remove = repository.addQuestion(
+            subjectId = subject.id,
+            text = "What is var?",
+            expectedAnswer = "Mutable",
+            difficulty = Difficulty.MEDIUM
+        )
+
+        repository.deleteQuestion(remove.id)
+
+        assertEquals(listOf(keep), repository.observeQuestions(subject.id).first())
+    }
 }

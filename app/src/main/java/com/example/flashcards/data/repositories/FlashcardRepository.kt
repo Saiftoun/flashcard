@@ -34,4 +34,14 @@ interface FlashcardRepository {
         expectedAnswer: String,
         difficulty: Difficulty
     ): Question
+
+    /**
+     * Deletes the subject with [id] (and, through the database cascade, its questions).
+     */
+    suspend fun deleteSubject(id: Long)
+
+    /**
+     * Deletes the question with [id].
+     */
+    suspend fun deleteQuestion(id: Long)
 }

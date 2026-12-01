@@ -23,4 +23,11 @@ interface SubjectDao {
      */
     @Insert
     suspend fun insert(subject: SubjectEntity): Long
+
+    /**
+     * Deletes the subject with [id]. Its questions are removed too through the
+     * CASCADE foreign key on `questions.subject_id`.
+     */
+    @Query("DELETE FROM subjects WHERE id = :id")
+    suspend fun deleteById(id: Long)
 }

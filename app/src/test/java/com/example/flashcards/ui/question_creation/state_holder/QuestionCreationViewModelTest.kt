@@ -11,6 +11,8 @@ import com.example.flashcards.domain.models.Question
 import com.example.flashcards.domain.models.Subject
 import com.example.flashcards.domain.use_cases.AddQuestionUseCase
 import com.example.flashcards.domain.use_cases.AddSubjectUseCase
+import com.example.flashcards.domain.use_cases.DeleteQuestionUseCase
+import com.example.flashcards.domain.use_cases.DeleteSubjectUseCase
 import com.example.flashcards.domain.use_cases.GenerateQuestionsUseCase
 import com.example.flashcards.domain.use_cases.ObserveQuestionsUseCase
 import com.example.flashcards.domain.use_cases.ObserveSubjectsUseCase
@@ -294,6 +296,60 @@ class QuestionCreationViewModelTest {
         FlashcardRepositoryImpl(InMemorySubjectDao(), InMemoryQuestionDao())
 
     @Test
+    fun deleteQuestion_removesQuestionAndEmitsEffect() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val realRepo = createRepository()
+            val subject = realRepo.addSubject("Kotlin")
+            val question = realRepo.addQuestion(
+                subjectId = subject.id,
+                text = "What is val?",
+                expectedAnswer = "Read-only",
+                difficulty = Difficulty.EASY
+            )
+            val viewModel = createViewModel(realRepo)
+            runCurrent()
+
+            viewModel.onEvent(QuestionCreationEvent.SelectSubject(subject))
+            runCurrent()
+            assertEquals(listOf(question), viewModel.uiState.value.questions)
+
+            viewModel.onEvent(QuestionCreationEvent.DeleteQuestion(question))
+            advanceUntilIdle()
+
+            assertEquals(emptyList<Question>(), viewModel.uiState.value.questions)
+            assertEquals(QuestionCreationEffect.QuestionDeleted, viewModel.effects.first())
+        }
+
+    @Test
+    fun deleteSubject_removesSubjectClearsSelectionAndEmitsEffect() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val realRepo = createRepository()
+            val kotlin = realRepo.addSubject("Kotlin")
+            val math = realRepo.addSubject("Math")
+            realRepo.addQuestion(
+                subjectId = kotlin.id,
+                text = "What is Flow?",
+                expectedAnswer = "Cold stream",
+                difficulty = Difficulty.MEDIUM
+            )
+            val viewModel = createViewModel(realRepo)
+            runCurrent()
+
+            viewModel.onEvent(QuestionCreationEvent.SelectSubject(kotlin))
+            runCurrent()
+            assertEquals(1, viewModel.uiState.value.questions.size)
+
+            viewModel.onEvent(QuestionCreationEvent.DeleteSubject(kotlin))
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(listOf(math), state.subjects)
+            assertNull(state.selectedSubject)
+            assertEquals(emptyList<Question>(), state.questions)
+            assertEquals(QuestionCreationEffect.SubjectDeleted("Kotlin"), viewModel.effects.first())
+        }
+
+    @Test
     fun generateQuestions_savesAiDraftsToSelectedSubjectAndEmitsEffect() =
         runTest(mainDispatcherRule.testDispatcher) {
             val realRepo = createRepository()
@@ -381,6 +437,8 @@ class QuestionCreationViewModelTest {
             observeQuestionsUseCase = ObserveQuestionsUseCase(repository),
             addSubjectUseCase = AddSubjectUseCase(repository),
             addQuestionUseCase = AddQuestionUseCase(repository),
+            deleteSubjectUseCase = DeleteSubjectUseCase(repository),
+            deleteQuestionUseCase = DeleteQuestionUseCase(repository),
             generateQuestionsUseCase = GenerateQuestionsUseCase(aiRepository, repository)
         )
 
@@ -421,6 +479,14 @@ class QuestionCreationViewModelTest {
                 expectedAnswer = expectedAnswer,
                 difficulty = difficulty
             )
+        }
+
+        override suspend fun deleteSubject(id: Long) {
+            delegate.deleteSubject(id)
+        }
+
+        override suspend fun deleteQuestion(id: Long) {
+            delegate.deleteQuestion(id)
         }
     }
 
