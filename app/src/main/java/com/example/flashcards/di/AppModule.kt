@@ -7,8 +7,11 @@ import com.example.flashcards.data.data_sources.local.dao.QuestionDao
 import com.example.flashcards.data.data_sources.local.dao.SubjectDao
 import com.example.flashcards.data.repositories.AiFlashcardRepository
 import com.example.flashcards.data.repositories.AiFlashcardRepositoryImpl
+import com.example.flashcards.data.repositories.DeckRepository
+import com.example.flashcards.data.repositories.DeckRepositoryImpl
 import com.example.flashcards.data.repositories.FlashcardRepository
 import com.example.flashcards.data.repositories.FlashcardRepositoryImpl
+import com.example.flashcards.data.data_sources.remote.FirestoreDeckDataSource
 import com.example.flashcards.data.data_sources.remote.ai.FirebaseAiFlashcardDataSource
 import com.example.flashcards.data.data_sources.remote.ai.FlashcardAiDataSource
 import dagger.Module
@@ -65,5 +68,11 @@ object AppModule {
         dataSource: FlashcardAiDataSource
     ): AiFlashcardRepository {
         return AiFlashcardRepositoryImpl(dataSource)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDeckRepository(): DeckRepository {
+        return DeckRepositoryImpl(FirestoreDeckDataSource())
     }
 }
