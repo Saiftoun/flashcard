@@ -1,13 +1,17 @@
 package com.example.flashcards.ui.study.ui_elements
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -16,6 +20,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.flashcards.domain.models.Difficulty
 import com.example.flashcards.ui.common.DifficultyBadge
 import com.example.flashcards.ui.study.state_holder.StudyEffect
 import com.example.flashcards.ui.study.state_holder.StudyEvent
@@ -93,41 +99,112 @@ fun StudyScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
         ) {
-            val errorMessage = uiState.errorMessage
-            when {
-                uiState.isLoading -> CircularProgressIndicator()
+            DifficultyFilterRow(
+                selected = uiState.difficultyFilter,
+                shuffleEnabled = uiState.shuffle,
+                onFilterSelected = {
+                    viewModel.onEvent(StudyEvent.SetDifficultyFilter(it))
+                },
+                onShuffleToggled = {
+                    viewModel.onEvent(StudyEvent.SetShuffle(it))
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            )
 
-                errorMessage != null -> ErrorContent(
-                    message = errorMessage,
-                    onRetry = { viewModel.onEvent(StudyEvent.StartSession(subjectId)) },
-                    onBack = onNavigateBack
-                )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                val errorMessage = uiState.errorMessage
+                when {
+                    uiState.isLoading -> CircularProgressIndicator()
 
-                uiState.questions.isEmpty() -> EmptyContent(onBack = onNavigateBack)
+                    errorMessage != null -> ErrorContent(
+                        message = errorMessage,
+                        onRetry = {
+                            viewModel.onEvent(
+                                StudyEvent.StartSession(
+                                    subjectId = subjectId,
+                                    difficulty = uiState.difficultyFilter,
+                                    shuffle = uiState.shuffle
+                                )
+                            )
+                        },
+                        onBack = onNavigateBack
+                    )
 
-                uiState.isFinished -> FinishedContent(
-                    correctCount = uiState.correctCount,
-                    totalCount = uiState.questions.size,
-                    onRestart = { viewModel.onEvent(StudyEvent.Restart) },
-                    onBack = onNavigateBack
-                )
+                    uiState.questions.isEmpty() -> EmptyContent(
+                        difficultyFilter = uiState.difficultyFilter,
+                        onBack = onNavigateBack
+                    )
 
-                else -> StudyCardContent(
-                    state = uiState,
-                    onFlip = { viewModel.onEvent(StudyEvent.FlipCard) },
-                    onCorrect = { viewModel.onEvent(StudyEvent.MarkCorrect) },
-                    onWrong = { viewModel.onEvent(StudyEvent.MarkWrong) },
-                    onNext = { viewModel.onEvent(StudyEvent.NextQuestion) }
-                )
+                    uiState.isFinished -> FinishedContent(
+                        correctCount = uiState.correctCount,
+                        totalCount = uiState.questions.size,
+                        onRestart = { viewModel.onEvent(StudyEvent.Restart) },
+                        onBack = onNavigateBack
+                    )
+
+                    else -> StudyCardContent(
+                        state = uiState,
+                        onFlip = { viewModel.onEvent(StudyEvent.FlipCard) },
+                        onCorrect = { viewModel.onEvent(StudyEvent.MarkCorrect) },
+                        onWrong = { viewModel.onEvent(StudyEvent.MarkWrong) },
+                        onNext = { viewModel.onEvent(StudyEvent.NextQuestion) }
+                    )
+                }
             }
         }
+    }
+}
+
+/**
+ * Difficulty filter (All / Easy / Medium / Hard) plus a shuffle toggle.
+ * Changing either restarts the session with the new settings.
+ */
+@Composable
+private fun DifficultyFilterRow(
+    selected: Difficulty?,
+    shuffleEnabled: Boolean,
+    onFilterSelected: (Difficulty?) -> Unit,
+    onShuffleToggled: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val options = listOf(
+        "All" to null,
+        "Easy" to Difficulty.EASY,
+        "Medium" to Difficulty.MEDIUM,
+        "Hard" to Difficulty.HARD
+    )
+
+    Row(
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        options.forEach { (label, level) ->
+            FilterChip(
+                selected = selected == level,
+                onClick = { onFilterSelected(level) },
+                label = { Text(label) }
+            )
+        }
+        Spacer(modifier = Modifier.width(4.dp))
+        FilterChip(
+            selected = shuffleEnabled,
+            onClick = { onShuffleToggled(!shuffleEnabled) },
+            label = { Text("Shuffle") }
+        )
     }
 }
 
@@ -153,22 +230,37 @@ private fun ErrorContent(
 }
 
 @Composable
-private fun EmptyContent(onBack: () -> Unit) {
+private fun EmptyContent(difficultyFilter: Difficulty?, onBack: () -> Unit) {
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "No questions to study yet",
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = "Add a question to this subject, then come back here.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+        if (difficultyFilter == null) {
+            Text(
+                text = "No questions to study yet",
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "Add a question to this subject, then come back here.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        } else {
+            val label = difficultyFilter.name.lowercase().replaceFirstChar { it.uppercase() }
+            Text(
+                text = "No $label questions to study",
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "Switch the filter to \"All\" to study every card in this subject.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
         OutlinedButton(onClick = onBack) { Text("Back") }
     }
 }

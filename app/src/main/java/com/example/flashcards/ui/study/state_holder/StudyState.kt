@@ -1,5 +1,6 @@
 package com.example.flashcards.ui.study.state_holder
 
+import com.example.flashcards.domain.models.Difficulty
 import com.example.flashcards.domain.models.Question
 
 /**
@@ -15,7 +16,11 @@ data class StudyState(
     val wrongCount: Int = 0,
     val isFinished: Boolean = false,
     val isLoading: Boolean = true,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    /** Active difficulty filter for the deck; null means all difficulties. */
+    val difficultyFilter: Difficulty? = null,
+    /** Whether the deck was shuffled when the session started. */
+    val shuffle: Boolean = true
 ) {
 
     /**

@@ -2,6 +2,7 @@ package com.example.flashcards.ui.study.state_holder
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.flashcards.domain.models.Difficulty
 import com.example.flashcards.domain.use_cases.StartStudySessionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -39,7 +40,10 @@ class StudyViewModel @Inject constructor(
      */
     fun onEvent(event: StudyEvent) {
         when (event) {
-            is StudyEvent.StartSession -> startSession(event.subjectId)
+            is StudyEvent.StartSession ->
+                startSession(event.subjectId, event.difficulty, event.shuffle)
+            is StudyEvent.SetDifficultyFilter -> applyDifficultyFilter(event.difficulty)
+            is StudyEvent.SetShuffle -> applyShuffle(event.enabled)
             StudyEvent.FlipCard -> revealAnswer()
             StudyEvent.MarkCorrect -> markAnswer(isCorrect = true)
             StudyEvent.MarkWrong -> markAnswer(isCorrect = false)
@@ -48,29 +52,67 @@ class StudyViewModel @Inject constructor(
         }
     }
 
-    private fun startSession(subjectId: Long) {
+    private fun startSession(
+        subjectId: Long,
+        difficulty: Difficulty?,
+        shuffle: Boolean
+    ) {
         currentSubjectId = subjectId
 
         // Cancel any in-flight load so an old subject can never overwrite the new session.
         sessionJob?.cancel()
 
         // A fresh session starts from zero, even when restarting or switching subject.
-        _uiState.value = StudyState(questions = emptyList(), isLoading = true)
+        _uiState.value = StudyState(
+            questions = emptyList(),
+            isLoading = true,
+            difficultyFilter = difficulty,
+            shuffle = shuffle
+        )
 
         sessionJob = viewModelScope.launch {
             val deck = try {
-                startStudySessionUseCase(subjectId)
+                startStudySessionUseCase(subjectId, difficulty, shuffle)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _uiState.value = StudyState(
                     isLoading = false,
-                    errorMessage = e.message ?: "Failed to load questions"
+                    errorMessage = e.message ?: "Failed to load questions",
+                    difficultyFilter = difficulty,
+                    shuffle = shuffle
                 )
                 return@launch
             }
-            _uiState.value = StudyState(questions = deck, isLoading = false)
+            _uiState.value = StudyState(
+                questions = deck,
+                isLoading = false,
+                difficultyFilter = difficulty,
+                shuffle = shuffle
+            )
         }
+    }
+
+    /**
+     * Restarts the session with [difficulty] applied (null keeps every card).
+     * No-op while a deck is still loading or when the filter did not change.
+     */
+    private fun applyDifficultyFilter(difficulty: Difficulty?) {
+        val subjectId = currentSubjectId ?: return
+        val state = _uiState.value
+        if (state.isLoading || state.difficultyFilter == difficulty) return
+        startSession(subjectId, difficulty, state.shuffle)
+    }
+
+    /**
+     * Restarts the session with shuffling turned on or off.
+     * No-op while a deck is still loading or when the flag did not change.
+     */
+    private fun applyShuffle(enabled: Boolean) {
+        val subjectId = currentSubjectId ?: return
+        val state = _uiState.value
+        if (state.isLoading || state.shuffle == enabled) return
+        startSession(subjectId, state.difficultyFilter, enabled)
     }
 
     private fun revealAnswer() {
@@ -125,8 +167,10 @@ class StudyViewModel @Inject constructor(
     }
 
     private fun restartSession() {
-        // Restart reloads the same subject through the use case, so index and score reset.
+        // Restart reloads the same subject through the use case with the active
+        // filter and shuffle settings, so index and score reset.
         val subjectId = currentSubjectId ?: return
-        startSession(subjectId)
+        val state = _uiState.value
+        startSession(subjectId, state.difficultyFilter, state.shuffle)
     }
 }
