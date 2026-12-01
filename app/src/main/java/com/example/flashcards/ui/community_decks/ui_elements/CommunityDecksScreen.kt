@@ -61,6 +61,10 @@ fun CommunityDecksScreen(
             when (effect) {
                 is CommunityDecksEffect.DeckImported ->
                     snackbarHostState.showSnackbar("Imported \"${effect.subjectName}\"")
+                is CommunityDecksEffect.DeckAlreadyImported ->
+                    snackbarHostState.showSnackbar(
+                        "'${effect.subjectName}' is already imported"
+                    )
                 is CommunityDecksEffect.Error ->
                     snackbarHostState.showSnackbar(effect.message)
             }

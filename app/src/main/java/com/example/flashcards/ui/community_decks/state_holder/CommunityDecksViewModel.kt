@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.flashcards.domain.models.SharedDeck
 import com.example.flashcards.domain.use_cases.FetchSharedDecksUseCase
+import com.example.flashcards.domain.use_cases.ImportDeckResult
 import com.example.flashcards.domain.use_cases.ImportSharedDeckUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -76,8 +77,14 @@ class CommunityDecksViewModel @Inject constructor(
         _uiState.update { it.copy(isImporting = true) }
         viewModelScope.launch {
             try {
-                val subject = importSharedDeckUseCase(deck)
-                _effects.send(CommunityDecksEffect.DeckImported(subject.name))
+                when (val result = importSharedDeckUseCase(deck)) {
+                    is ImportDeckResult.Imported ->
+                        _effects.send(CommunityDecksEffect.DeckImported(result.subject.name))
+                    is ImportDeckResult.AlreadyImported ->
+                        _effects.send(
+                            CommunityDecksEffect.DeckAlreadyImported(result.subject.name)
+                        )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
