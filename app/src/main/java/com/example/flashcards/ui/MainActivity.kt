@@ -13,8 +13,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.flashcards.common.Constants
-import com.example.flashcards.ui.coin_detail.ui_elements.CoinDetailScreen
-import com.example.flashcards.ui.coin_list.ui_elements.CoinListScreen
 import com.example.flashcards.ui.question_creation.ui_elements.QuestionCreationScreen
 import com.example.flashcards.ui.study.ui_elements.StudyScreen
 import com.example.flashcards.ui.theme.FlashcardsTheme
@@ -60,19 +58,6 @@ class MainActivity : ComponentActivity() {
                                 subjectId = subjectId,
                                 onNavigateBack = { navController.popBackStack() }
                             )
-                        }
-                        composable(
-                            route = Screen.CoinListScreen.route
-                        ) {
-                            CoinListScreen(onItemClick = {
-                                    navController.navigate(Screen.CoinDetailScreen.route + "/${it.id}")
-                                }
-                            )
-                        }
-                        composable(
-                            route = Screen.CoinDetailScreen.route + "/{${Constants.PARAM_COIN_ID}}"
-                        ) {
-                            CoinDetailScreen()
                         }
                     }
                 }

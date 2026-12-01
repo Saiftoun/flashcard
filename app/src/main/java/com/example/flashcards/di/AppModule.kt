@@ -2,17 +2,13 @@ package com.example.flashcards.di
 
 import android.content.Context
 import androidx.room.Room
-import com.example.flashcards.common.Constants
 import com.example.flashcards.data.data_sources.local.FlashcardDatabase
 import com.example.flashcards.data.data_sources.local.dao.QuestionDao
 import com.example.flashcards.data.data_sources.local.dao.SubjectDao
 import com.example.flashcards.data.repositories.AiFlashcardRepository
 import com.example.flashcards.data.repositories.AiFlashcardRepositoryImpl
-import com.example.flashcards.data.repositories.CoinRepository
-import com.example.flashcards.data.repositories.CoinRepositoryImpl
 import com.example.flashcards.data.repositories.FlashcardRepository
 import com.example.flashcards.data.repositories.FlashcardRepositoryImpl
-import com.example.flashcards.data.data_sources.remote.CoinPaprikaApi
 import com.example.flashcards.data.data_sources.remote.ai.FirebaseAiFlashcardDataSource
 import com.example.flashcards.data.data_sources.remote.ai.FlashcardAiDataSource
 import dagger.Module
@@ -20,29 +16,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
-
-    @Provides
-    @Singleton
-    fun providePaprikaApi():CoinPaprikaApi {
-        return Retrofit.Builder()
-            .baseUrl(Constants.BASE_URL)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-            .create(CoinPaprikaApi::class.java)
-    }
-
-    @Provides
-    @Singleton
-    fun provideCoinRepository(api:CoinPaprikaApi):CoinRepository {
-        return CoinRepositoryImpl(api)
-    }
 
     @Provides
     @Singleton
