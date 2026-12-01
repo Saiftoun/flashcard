@@ -56,6 +56,15 @@ Versions come from the Firebase Android BoM:
 - `com.google.firebase:firebase-appcheck-playintegrity` — production App Check provider.
 - `com.google.firebase:firebase-appcheck-debug` — debug-only provider for local testing.
 
+The provider is installed in `FlashcardsApplication.onCreate()`, before any AI request, and is
+chosen per build type (both variants expose the same `appCheckProviderFactory()` function):
+
+- **debug** — `DebugAppCheckProviderFactory`, paired with the debug token step above.
+- **release** — `PlayIntegrityAppCheckProviderFactory`, so shipped builds are attested by Google Play.
+
+Without this step App Check has no provider and AI requests fail with
+`No AppCheckProvider installed`. App Check enforcement itself stays enabled.
+
 ## Checking it works
 
 With `google-services.json` in place and a debug token registered, build and run the app,
