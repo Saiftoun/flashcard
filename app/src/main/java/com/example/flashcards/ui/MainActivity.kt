@@ -13,6 +13,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.flashcards.common.Constants
+import com.example.flashcards.ui.community_decks.ui_elements.CommunityDecksScreen
 import com.example.flashcards.ui.question_creation.ui_elements.QuestionCreationScreen
 import com.example.flashcards.ui.study.ui_elements.StudyScreen
 import com.example.flashcards.ui.theme.FlashcardsTheme
@@ -43,7 +44,19 @@ class MainActivity : ComponentActivity() {
                                     navController.navigate(
                                         Screen.StudyScreen.route + "/$subjectId"
                                     )
+                                },
+                                onBrowseSharedDecks = {
+                                    navController.navigate(
+                                        Screen.CommunityDecksScreen.route
+                                    )
                                 }
+                            )
+                        }
+                        composable(
+                            route = Screen.CommunityDecksScreen.route
+                        ) {
+                            CommunityDecksScreen(
+                                onNavigateBack = { navController.popBackStack() }
                             )
                         }
                         composable(

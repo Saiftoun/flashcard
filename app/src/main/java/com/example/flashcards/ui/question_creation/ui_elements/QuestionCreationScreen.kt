@@ -29,6 +29,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -70,6 +71,7 @@ import com.example.flashcards.ui.question_creation.state_holder.QuestionFormFiel
 @Composable
 fun QuestionCreationScreen(
     onStudySubject: (Long) -> Unit,
+    onBrowseSharedDecks: () -> Unit,
     viewModel: QuestionCreationViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()          // L62
@@ -166,6 +168,15 @@ fun QuestionCreationScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Study Selected Subject")
+                }
+            }
+
+            item {
+                OutlinedButton(
+                    onClick = onBrowseSharedDecks,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Browse Shared Decks")
                 }
             }
 
